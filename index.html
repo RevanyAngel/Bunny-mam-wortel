@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bunny mam wortel</title>
+    <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #fce4ec;       
+            --console-color: #f8bbd0;  
+            --screen-bg: #2b2b2b;      
+            --game-bg: #fff0f5;        
+            --text-color: #5d4037;     
+            --accent: #ff80ab;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: var(--bg-color);
+            font-family: 'VT323', monospace;
+            overflow: hidden;
+        }
+
+        .console-body {
+            background-color: var(--console-color);
+            padding: 40px 20px 60px 20px;
+            border-radius: 20px 20px 40px 40px;
+            box-shadow: 
+                inset 5px 5px 10px rgba(255,255,255,0.5),
+                inset -5px -5px 10px rgba(0,0,0,0.1),
+                10px 10px 20px rgba(0,0,0,0.15);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border: 4px solid #fff;
+        }
+
+        /* Layar Game */
+        .screen-container {
+            border: 4px solid #888;
+            border-radius: 10px 10px 30px 10px;
+            padding: 10px;
+            background-color: #9ea7a6; /* Warna bezel layar abu-abu */
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.2);
+            position: relative;
+        }
+
+        canvas {
+            background-color: var(--game-bg);
+            border: 2px solid #555;
+            display: block;
+            border-radius: 4px;
+            /* Efek pixelated agar gambar tajam */
+            image-rendering: pixelated; 
+        }
+
+        /* Efek Garis Retro (Scanlines) */
+        .scanlines {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            width: 320px;
+            height: 400px;
+            background: linear-gradient(
+                to bottom,
+                rgba(255,255,255,0),
+                rgba(255,255,255,0) 50%,
+                rgba(0,0,0,0.1) 50%,
+                rgba(0,0,0,0.1)
+            );
+            background-size: 100% 4px;
+            pointer-events: none; /* Klik tembus ke canvas */
+            border-radius: 4px;
+            z-index: 10;
+        }
+
+        /* UI Controls */
+        .ui-panel {
+            margin-top: 20px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 10px;
+        }
+
+        .d-pad {
+            width: 100px;
+            height: 30px;
+            background: #ddd;
+            border-radius: 15px;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #888;
+            font-size: 12px;
+            box-shadow: inset 1px 1px 3px rgba(0,0,0,0.2);
+        }
+
+        .action-btn {
+            background-color: var(--accent);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            font-family: 'VT323', monospace;
+            font-size: 1.5rem;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            cursor: pointer;
+            box-shadow: 3px 3px 0px rgba(0,0,0,0.2);
+            transition: transform 0.1s;
+        }
+
+        .action-btn:active {
+            transform: scale(0.95);
+            box-shadow: 1px 1px 0px rgba(0,0,0,0.2);
+        }
+
+        /* Overlay Game Over / Start */
+        #overlay {
+            position: absolute;
+            top: 12px; 
+            left: 12px;
+            width: 316px; 
+            height: 396px;
+            background: rgba(255, 240, 245, 0.85);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            z-index: 20;
+            color: var(--text-color);
+        }
+
+        h1 { margin: 0; font-size: 2.5rem; text-shadow: 2px 2px 0px #fff; }
+        p { font-size: 1.2rem; margin: 10px 0; }
+        
+        .hidden { display: none !important; }
+
+        .score-board {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            font-size: 1.5rem;
+            color: var(--text-color);
+            z-index: 5;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="console-body">
+        <div class="screen-container">
+            <div class="score-board">SCORE: <span id="score">0</span></div>
+            <canvas id="gameCanvas" width="320" height="400"></canvas>
+            
+            <div class="scanlines"></div>
+
+            <div id="overlay">
+                <h1>BUNNY HOP</h1>
+                <p>Tangkap Wortel 🥕<br>Hindari Bom 💣</p>
+                <p style="font-size: 0.9rem; margin-top: 20px;">Gunakan Panah Kiri/Kanan</p>
+                <button class="action-btn" style="border-radius: 10px; width: auto; height: auto;" onclick="startGame()">START</button>
+            </div>
+        </div>
+
+        <div class="ui-panel">
+            <div class="d-pad">D-PAD</div>
+            <div style="font-size: 1.2rem; color: #888;">/// STEREO</div>
+        </div>
+        
+        <div style="margin-top:10px; font-size: 14px; color: #888;">
+            Tekan <kbd>←</kbd> <kbd>→</kbd> untuk bergerak
+        </div>
+    </div>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('score');
+    const overlay = document.getElementById('overlay');
+
+    // Game Variables
+    let gameRunning = false;
+    let score = 0;
+    let items = [];
+    let frameCount = 0;
+    let speedMultiplier = 1;
+
+    // Player (Bunny)
+    const player = {
+        x: canvas.width / 2 - 20,
+        y: canvas.height - 50,
+        width: 40,
+        height: 40,
+        speed: 7,
+        emoji: "🐰"
+    };
+
+    // Input Handling
+    let leftPressed = false;
+    let rightPressed = false;
+
+    document.addEventListener('keydown', (e) => {
+        if(e.key === 'ArrowLeft') leftPressed = true;
+        if(e.key === 'ArrowRight') rightPressed = true;
+    });
+
+    document.addEventListener('keyup', (e) => {
+        if(e.key === 'ArrowLeft') leftPressed = false;
+        if(e.key === 'ArrowRight') rightPressed = false;
+    });
+
+    // Mobile/Touch Controls (Klik kiri/kanan layar canvas)
+    canvas.addEventListener('touchstart', handleTouch);
+    canvas.addEventListener('touchend', () => { leftPressed = false; rightPressed = false; });
+
+    function handleTouch(e) {
+        e.preventDefault();
+        const touchX = e.touches[0].clientX;
+        const canvasRect = canvas.getBoundingClientRect();
+        
+        // Cek apakah sentuh kiri atau kanan tengah layar
+        if(touchX < canvasRect.left + canvasRect.width / 2) {
+            leftPressed = true;
+            rightPressed = false;
+        } else {
+            rightPressed = true;
+            leftPressed = false;
+        }
+    }
+
+    // Item Class (Wortel & Bom)
+    class Item {
+        constructor() {
+            this.size = 30;
+            this.x = Math.random() * (canvas.width - this.size);
+            this.y = -this.size;
+            this.speed = (Math.random() * 2 + 2) * speedMultiplier;
+            // 80% Wortel, 20% Bom
+            this.type = Math.random() > 0.2 ? 'carrot' : 'bomb'; 
+            this.emoji = this.type === 'carrot' ? "🥕" : "💣";
+        }
+
+        update() {
+            this.y += this.speed;
+        }
+
+        draw() {
+            ctx.font = "30px Arial";
+            ctx.fillText(this.emoji, this.x, this.y + 30);
+        }
+    }
+
+    function startGame() {
+        gameRunning = true;
+        score = 0;
+        speedMultiplier = 1;
+        items = [];
+        scoreEl.innerText = score;
+        overlay.classList.add('hidden');
+        loop();
+    }
+
+    function gameOver() {
+        gameRunning = false;
+        overlay.innerHTML = `
+            <h1 style="color: #d32f2f;">GAME OVER</h1>
+            <p>Score Akhir: ${score}</p>
+            <button class="action-btn" style="border-radius: 10px; width: auto; height: auto; margin-top:20px;" onclick="startGame()">RETRY</button>
+        `;
+        overlay.classList.remove('hidden');
+    }
+
+    function update() {
+        // Gerakan Player
+        if (leftPressed && player.x > 0) player.x -= player.speed;
+        if (rightPressed && player.x < canvas.width - player.width) player.x += player.speed;
+
+        // Spawn Items setiap 60 frame (sekitar 1 detik)
+        if (frameCount % 60 === 0) {
+            items.push(new Item());
+        }
+
+        // Tingkatkan kesulitan setiap skor kelipatan 10
+        if (score > 0 && score % 10 === 0) {
+            speedMultiplier = 1 + (score * 0.01);
+        }
+
+        // Update Items
+        for (let i = 0; i < items.length; i++) {
+            items[i].update();
+
+            // Deteksi Tabrakan (Sederhana Box Collision)
+            if (
+                items[i].x < player.x + player.width &&
+                items[i].x + items[i].size > player.x &&
+                items[i].y < player.y + player.height &&
+                items[i].y + items[i].size > player.y
+            ) {
+                // Kena!
+                if (items[i].type === 'carrot') {
+                    score++;
+                    scoreEl.innerText = score;
+                    // Efek visual sederhana (flash layar)
+                    ctx.fillStyle = "rgba(255, 255, 255, 0.3)";
+                    ctx.fillRect(0,0,canvas.width, canvas.height);
+                } else {
+                    gameOver();
+                }
+                items.splice(i, 1);
+                i--;
+                continue;
+            }
+
+            // Hapus item jika lewat bawah
+            if (items[i].y > canvas.height) {
+                items.splice(i, 1);
+                i--;
+            }
+        }
+        frameCount++;
+    }
+
+    function draw() {
+        // Clear Canvas
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Draw Player
+        ctx.font = "40px Arial";
+        ctx.fillText(player.emoji, player.x, player.y + 35);
+
+        // Draw Items
+        items.forEach(item => item.draw());
+    }
+
+    function loop() {
+        if (!gameRunning) return;
+        update();
+        draw();
+        requestAnimationFrame(loop);
+    }
+</script>
+
+</body>
+</html>
