@@ -1,4 +1,4 @@
-# 🐰 Bunny Hop – Mini Canvas Game
+# 🐰 Bunny Game
 
 A retro-style browser game built using HTML5 Canvas and Vanilla JavaScript.  
 Control the bunny, catch carrots 🥕 to gain points, and avoid bombs 💣 to survive.
