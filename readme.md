@@ -130,9 +130,3 @@ No installation required.
 - Pastel color palette
 - Scanline effect overlay
 - Pixel-style font (VT323)
-
----
-
-## 👤 Author
-
-Mini arcade project built for frontend practice.
